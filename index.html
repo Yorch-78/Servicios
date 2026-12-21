@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#183b56"><meta name="description" content="Agenda personal de servicios">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/app-icon.webp">
+  <link rel="apple-touch-icon" href="icons/app-icon.webp"><link rel="stylesheet" href="styles.css">
+  <title>Agenda de Servicios</title>
+</head>
+<body class="auth-locked">
+<div id="authGate" class="auth-gate"><div class="auth-card">
+  <p class="eyebrow">ACCESO PERSONAL</p><h2>Agenda de Servicios</h2>
+  <p class="muted">Identifícate con tu cuenta autorizada para acceder a tu agenda en este dispositivo.</p>
+  <div class="auth-tabs"><button type="button" class="primary" id="workerMode">Trabajador</button><button type="button" class="secondary" id="adminMode">Administrador</button></div>
+  <section id="workerLogin"><div class="field"><label for="workerName">Nombre y apellidos</label><input id="workerName" autocomplete="name" placeholder="Nombre autorizado"></div><div class="field"><label for="workerEmail">Correo electrónico</label><input id="workerEmail" type="email" autocomplete="email" placeholder="correo@ejemplo.com"></div><button type="button" class="primary full" id="sendWorkerLink">Enviar enlace de acceso</button></section>
+  <section id="adminLogin" hidden><div class="field"><label for="adminEmail">Correo de administrador</label><input id="adminEmail" type="email" autocomplete="username"></div><div class="field"><label for="adminPassword">Contraseña</label><input id="adminPassword" type="password" autocomplete="current-password"></div><button type="button" class="primary full" id="adminSignIn">Entrar como administrador</button></section>
+  <p id="authStatus" class="auth-status" role="status" aria-live="polite">Conectando con Firebase…</p>
+
+</div></div>
+<header class="top"><div><div class="eyebrow">AGENDA PERSONAL</div><h1>Agenda de Servicios</h1></div><span class="offline" id="networkState">● En línea</span></header>
+<nav class="tabs" aria-label="Secciones">
+  <button class="tab active" data-tab="agenda">▦ <span>Agenda</span></button>
+  <button class="tab" data-tab="diferencia">◷ <span>Diferencia</span></button>
+  <button class="tab" data-tab="documentos">▤ <span>Documentos</span></button>
+  <button class="tab" data-tab="ajustes">⚙ <span>Ajustes</span></button>
+</nav>
+<main>
+<section id="agenda" class="panel active">
+  <div class="section-head"><div><p class="eyebrow">TU CALENDARIO</p><h2>Servicios</h2></div><button class="primary" id="addService">＋ Añadir</button></div>
+  <div class="monthbar"><button class="iconbtn" id="prevMonth" aria-label="Mes anterior">‹</button><strong id="monthLabel"></strong><button class="iconbtn" id="nextMonth" aria-label="Mes siguiente">›</button><button class="smallbtn" id="todayBtn">Hoy</button></div>
+  <div class="calendar" id="calendar"></div>
+  <div class="list-head"><h3 id="selectedDateLabel">Servicios del mes</h3><span id="dayCount" class="muted"></span></div>
+  <div id="dayServices" class="service-list"></div>
+</section>
+<section id="diferencia" class="panel">
+  <p class="eyebrow">RESUMEN DE NÓMINA</p><h2>Diferencia</h2>
+  <div class="card period-card"><label for="periodMonth">Mes de nómina</label><input id="periodMonth" type="month"><p class="muted" id="periodRange">Periodo habitual: del día 15 al 14.</p></div>
+  <div id="differenceReport" aria-live="polite"></div>
+  <details class="table-status"><summary>Estado de las tablas</summary><p id="tableStatus" class="muted">Leyendo tablas…</p></details>
+</section>
+<section id="documentos" class="panel">
+  <p class="eyebrow">ARCHIVOS DE CONSULTA</p><h2>Documentos</h2><div id="documentsList" class="doc-list"></div>
+  <p class="muted footnote">Los documentos incluidos son copias de los PDF que venían en el proyecto Android.</p>
+</section>
+<section id="ajustes" class="panel">
+  <p class="eyebrow">DATOS DE ESTE DISPOSITIVO</p><h2>Ajustes</h2>
+  <div class="card personal-card"><h3>Mi categoría y antigüedad en la empresa</h3><p class="muted">Estos datos son personales y se guardan únicamente en este iPhone.</p>
+    <div class="field"><label for="personalCategory">Tu categoría habitual</label><select id="personalCategory"><option value="">Selecciona tu categoría</option></select></div>
+    <div class="field"><label for="entryYear">Año de entrada en la empresa</label><input id="entryYear" type="number" inputmode="numeric" min="1900" max="2099" placeholder="Ej. 2012"></div>
+    <p id="seniorityInfo" class="muted">Selecciona tu categoría e indica el año de entrada para calcular la antigüedad.</p>
+  </div>
+  <div class="card"><h3>Cierre puntual del periodo de Diferencia</h3>
+    <p class="muted">Normalmente el periodo va del día 15 al 14. Si necesitas adelantar un cierre, introduce la fecha exacta. Ese periodo empezará el día 15 del mes anterior; el siguiente comenzará al día siguiente del cierre y terminará el día 14. Después se recuperará automáticamente el ciclo habitual.</p>
+    <div class="field"><label for="payrollCloseDate">Fecha del cierre (DD/MM/AAAA)</label><input id="payrollCloseDate" type="text" inputmode="numeric" placeholder="Ejemplo: 12/12/2026"></div>
+    <p id="payrollCloseStatus" class="muted">Periodo habitual activo: del 15 al 14.</p><p id="payrollCloseError" class="error"></p>
+    <div class="buttonrow"><button class="primary" id="applyPayrollClose" type="button">Aplicar cierre</button><button class="secondary" id="resetPayrollClose" type="button">Restablecer</button></div>
+  </div>
+  <div class="card"><h3>Gestión de tablas oficiales</h3>
+    <p class="muted">Las tablas oficiales las gestiona el Administrador y se publican en Firebase. Esta PWA es una alternativa para los trabajadores que utilizan iPhone: aquí podrán consultar las tablas disponibles, pero no importarlas, modificarlas ni eliminarlas.</p>
+    <div class="divider"></div><h4>Estado de las tablas disponibles</h4><div id="savedTables" class="saved-tables"></div>
+  </div>
+  <div class="card"><h3>Gestión de trabajadores</h3><p class="muted">Las altas, bajas y autorizaciones de los trabajadores las gestiona el Administrador y se guardan en Firebase. Desde esta PWA no se pueden añadir, modificar ni eliminar usuarios.</p></div>
+  <div class="card"><h3>Conexión con Firebase</h3><p id="firebaseConnectionStatus" class="muted" role="status" aria-live="polite">Comprobando conexión con Firebase…</p><p class="muted">La PWA consulta aquí las tablas oficiales que haya publicado el Administrador.</p></div>
+  <div class="card"><h3>Consultar atrasos</h3><p class="notice-pending"><strong>Disponible cuando lo autorice el Administrador.</strong></p><p class="muted">La consulta y el cálculo de atrasos permanecerán deshabilitados hasta que el administrador active esta función.</p></div>
+  <div class="card"><h3>Copia de seguridad</h3><p class="muted">Guarda o recupera los servicios, las tablas y los ajustes de este navegador.</p><div class="buttonrow"><button class="secondary" id="exportBackup">Exportar copia</button><label class="secondary filebutton">Importar copia<input type="file" id="backupFile" accept="application/json,.json" hidden></label></div></div>
+  <div class="card" id="accountPanel"><h3>Cuenta</h3><p id="accountStatus" class="muted">Sesión activa.</p><button id="signOut" type="button" class="secondary full">Cerrar sesión</button><div id="workerSignOut" hidden><button id="workerSignOutBtn" type="button" class="secondary full">Cerrar sesión</button></div></div>
+  <div class="card"><h3>Datos locales</h3><p class="muted">La agenda se guarda en este navegador y en este dispositivo. Borrar los datos del navegador puede eliminar la agenda si no tienes una copia de seguridad.</p><button class="danger-outline full" id="clearData">Borrar agenda de este dispositivo</button></div>
+  <p class="muted footnote">Versión de prueba de la PWA para trabajadores de iPhone.</p>
+</section>
+</main>
+<dialog id="serviceDialog"><form method="dialog" id="serviceForm"><div class="dialog-head"><div><p class="eyebrow">AGENDA</p><h2 id="serviceDialogTitle">Añadir servicio</h2></div><button class="iconbtn" value="cancel" aria-label="Cerrar">×</button></div>
+  <input type="hidden" id="serviceId"><div class="field"><label for="serviceDate">Fecha</label><input type="date" id="serviceDate" required></div>
+  <div class="field"><label for="serviceCategory">Servicio realizado (tabla de diferencias)</label><select id="serviceCategory" required><option value="">Selecciona un servicio de la tabla de diferencias</option></select></div>
+  <div class="field"><label for="serviceComment">Comentario</label><textarea id="serviceComment" rows="2" placeholder="Opcional"></textarea></div>
+  <div class="field"><label>Pluses</label><div class="checks"><label><input type="checkbox" value="decapante" class="plusCheck"> Decapante</label><label><input type="checkbox" value="descarga" class="plusCheck"> Descarga</label><label><input type="checkbox" value="vertido" class="plusCheck"> Vertido (Dom. Día)</label><label><input type="checkbox" value="sopladora" class="plusCheck"> Sopladora</label></div></div>
+  <div class="field"><label for="overtimeType">Horas extras (solo un tipo por servicio)</label><select id="overtimeType"><option value="">Sin horas extras</option><option>Hora Extra 1</option><option>Hora Extra 2</option><option>Hora Extra 3</option></select></div>
+  <div id="overtimeDetails" hidden>
+    <div class="field"><label for="overtimeCategory">Categoría para calcular las horas extras</label><select id="overtimeCategory"></select></div>
+    <div class="field"><label for="overtimeHours">Cantidad de horas</label><input type="number" id="overtimeHours" min="0" step="0.5" value="6.5"></div>
+    <p class="muted" id="overtimePreview"></p>
+  </div>
+  <div class="dialog-actions"><button class="secondary" value="cancel">Cancelar</button><button class="primary" id="saveService" value="default">Guardar servicio</button></div>
+</form></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+<script type="module" src="firebase-auth.js"></script>
+</body></html>
