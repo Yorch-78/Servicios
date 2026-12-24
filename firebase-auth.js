@@ -118,6 +118,11 @@ async function finishEmailLink() {
     const credential = await signInWithEmailLink(auth, email.trim().toLowerCase(), window.location.href);
     signedIn = true;
     const user = credential.user;
+    console.log('DIAGNÓSTICO ACCESO:', {
+      email: user.email,
+      emailVerified: user.emailVerified,
+      uid: user.uid
+    });
     if (!user.emailVerified || !user.email) throw new Error('El correo todavía no figura como verificado.');
     const worker = await getActiveWorker(user.email);
     const expectedName = localStorage.getItem('as_pwa_pending_name') || '';
