@@ -38,15 +38,35 @@ function friendlyFirestoreError(error) {
   return error?.message || 'Se ha producido un error al consultar la autorización.';
 }
 async function getActiveWorker(email) {
+  const normalizedEmail = String(email || '').trim().toLowerCase();
   let snapshot;
+
   try {
-    snapshot = await getDoc(doc(db, 'trabajadores', email.toLowerCase()));
+    snapshot = await getDoc(doc(db, 'trabajadores', normalizedEmail));
   } catch (error) {
-    throw new Error(friendlyFirestoreError(error));
+    console.error('[ACCESO][FIRESTORE] Error consultando trabajador:', {
+      email: normalizedEmail,
+      code: error?.code || 'sin-codigo',
+      message: error?.message || String(error)
+    });
+    throw error;
   }
-  if (!snapshot.exists()) throw new Error('Este correo no figura en la lista de trabajadores autorizados. Contacta con el Administrador.');
-  if (snapshot.data().activo !== true) throw new Error('Este trabajador está desactivado. Contacta con el Administrador.');
-  return snapshot.data();
+
+  if (!snapshot.exists()) {
+    const error = new Error('Este correo no figura en la lista de trabajadores autorizados. Contacta con el Administrador.');
+    error.code = 'worker/not-found';
+    throw error;
+  }
+
+  const worker = snapshot.data();
+
+  if (worker.activo !== true) {
+    const error = new Error('Este trabajador está desactivado. Contacta con el Administrador.');
+    error.code = 'worker/inactive';
+    throw error;
+  }
+
+  return worker;
 }
 function startTablesListener() {
   if (stopTablesListener) return;
@@ -107,31 +127,84 @@ $('adminSignIn').addEventListener('click', async () => {
 });
 async function finishEmailLink() {
   if (!processingEmailLink) return;
+
   let email = localStorage.getItem('as_pwa_pending_email');
   if (!email) email = prompt('Confirma el correo al que hemos enviado el enlace:');
+
   if (!email) {
     processingEmailLink = false;
-    return status('Falta confirmar el correo para completar el acceso. Abre de nuevo el enlace y confirma el correo recibido.');
+    return status('Falta confirmar el correo para completar el acceso.');
   }
+
   let signedIn = false;
+  let stage = 'firebase-email-link';
+
   try {
-    const credential = await signInWithEmailLink(auth, email.trim().toLowerCase(), window.location.href);
+    const credential = await signInWithEmailLink(
+      auth,
+      email.trim().toLowerCase(),
+      window.location.href
+    );
+
     signedIn = true;
     const user = credential.user;
-    console.log('DIAGNÓSTICO ACCESO:', {
+
+    console.info('[ACCESO] Enlace aceptado:', {
       email: user.email,
       emailVerified: user.emailVerified,
       uid: user.uid
     });
-    if (!user.emailVerified || !user.email) throw new Error('El correo todavía no figura como verificado.');
+
+    stage = 'email-verification';
+
+    if (!user.emailVerified || !user.email) {
+      const error = new Error('El correo todavía no figura como verificado.');
+      error.code = 'auth/email-not-verified';
+      throw error;
+    }
+
+    stage = 'firestore-worker-lookup';
     const worker = await getActiveWorker(user.email);
+
+    stage = 'worker-name-check';
     const expectedName = localStorage.getItem('as_pwa_pending_name') || '';
-    // El nombre es una comprobación adicional si está disponible; no bloquea enlaces abiertos en otro navegador.
-    if (expectedName && norm(worker.nombre) !== norm(expectedName)) throw new Error('El nombre no coincide con el registro del Administrador. Comprueba los datos antes de volver a solicitar el enlace.');
+
+    if (expectedName && norm(worker.nombre) !== norm(expectedName)) {
+      const error = new Error('El nombre no coincide con el registro del Administrador.');
+      error.code = 'worker/name-mismatch';
+      throw error;
+    }
+
     localStorage.removeItem('as_pwa_pending_email');
     localStorage.removeItem('as_pwa_pending_name');
+
     history.replaceState({}, document.title, window.location.pathname);
     processingEmailLink = false;
+
+    console.info('[ACCESO] Trabajador autorizado:', user.email);
+    showAuthenticated(user);
+
+  } catch (error) {
+    console.error('[ACCESO] Falló la validación:', {
+      stage,
+      code: error?.code || 'sin-codigo',
+      message: error?.message || String(error),
+      name: error?.name || 'Error'
+    });
+
+    if (signedIn) {
+      await signOut(auth).catch(signOutError => {
+        console.error('[ACCESO] Error al cerrar sesión:', signOutError);
+      });
+    }
+
+    processingEmailLink = false;
+
+    const code = error?.code ? ` [${error.code}]` : ` [fase: ${stage}]`;
+
+    status(`No se pudo validar el acceso${code}: ${error?.message || 'Error desconocido.'}`);
+  }
+}
     showAuthenticated(user);
   } catch (error) {
     if (signedIn) await signOut(auth).catch(() => {});
@@ -164,9 +237,21 @@ onAuthStateChanged(auth, async user => {
     await getActiveWorker(user.email);
     showAuthenticated(user);
   } catch (error) {
-    await signOut(auth);
-    document.body.classList.add('auth-locked'); $('authGate').hidden = false;
-    status(error.message);
+    console.error('[ACCESO][SESION] No se pudo validar la sesión:', {
+      email: user.email,
+      code: error?.code || 'sin-codigo',
+      message: error?.message || String(error)
+    });
+
+    await signOut(auth).catch(signOutError => {
+      console.error('[ACCESO][SESION] Falló signOut:', signOutError);
+    });
+
+    document.body.classList.add('auth-locked');
+    $('authGate').hidden = false;
+
+    const code = error?.code ? ` [${error.code}]` : '';
+    status(`No se pudo validar el acceso${code}: ${error?.message || 'Error desconocido.'}`);
   }
 });
 $('signOut').addEventListener('click', () => signOut(auth));
