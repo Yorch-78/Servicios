@@ -205,13 +205,6 @@ async function finishEmailLink() {
     status(`No se pudo validar el acceso${code}: ${error?.message || 'Error desconocido.'}`);
   }
 }
-    showAuthenticated(user);
-  } catch (error) {
-    if (signedIn) await signOut(auth).catch(() => {});
-    processingEmailLink = false;
-    status(`No se pudo validar el acceso: ${error.message}`);
-  }
-}
 function showAuthenticated(user) {
   startTablesListener();
   document.body.classList.remove('auth-locked');
