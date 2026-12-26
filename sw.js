@@ -13,7 +13,7 @@ const CORE = [
   './assets/Diferencias.csv',
   './docs/convenio 2025-2029.pdf',
   './docs/tablas 2026.pdf',
-  './docs/Fondo social.pdf'
+  './docs/Fondo Social.pdf'
 ];
 
 self.addEventListener('install', event => {
