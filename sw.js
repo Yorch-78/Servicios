@@ -7,7 +7,6 @@ const CORE = [
   './styles.css',
   './app.js',
   './manifest.webmanifest',
-  './icons/app-icon.webp',
   './icons/playstore-icon.png',
   './assets/Tablas 2026.csv',
   './assets/Diferencias.csv',
