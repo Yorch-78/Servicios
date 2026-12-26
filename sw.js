@@ -1,5 +1,5 @@
 
-const CACHE = 'agenda-servicios-pwa-v18';
+const CACHE = 'agenda-servicios-pwa-v19';
 
 const CORE = [
   './',
