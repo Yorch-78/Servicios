@@ -13,10 +13,10 @@ const CORE = [
   './assets/Diferencias.csv',
   './docs/convenio 2025-2029.pdf',
   './docs/tablas 2026.pdf',
-  './docs/Fondo Social.pdf'
-  './docs/Familia Numerosa.pdf'
-  './docs/Grado Sanguineo.pdf'
-  './docs/Lista Promocion.pdf'
+  './docs/Fondo Social.pdf',
+  './docs/Familia Numerosa.pdf',
+  './docs/Grado Sanguineo.pdf',
+  './docs/Lista Promocion.pdf',
   './docs/Permisos Retribuidos.pdf'
 
 ];
