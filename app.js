@@ -182,7 +182,7 @@ function payrollServiceTotals(period){
    const serviceNumber=Number(String(service.serviceId).replace(/^S/i,''));
    const option=DIFFERENCE_SERVICES.find(([id])=>id===service.serviceId);
    if(!option)noRate++;
-   else if(serviceNumber!==categoryIndex){
+   else if(serviceNumber!==categoryIndex+1){
     const cents=parseMatrixAmount(matrix[categoryIndex+1]?.[serviceNumber+1]);
     if(cents!==null&&cents!==0)totalDif+=cents;
     else if(cents===null)noRate++;
