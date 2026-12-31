@@ -165,6 +165,36 @@ function salaryCents(headers,row,column){
  const value=parseAmount(row[index]);
  return value===null?0:Math.round(value*100);
 }
+function payrollServiceTotals(period){
+ const entries=state.services.filter(s=>s.date>=period.start&&s.date<=period.end);
+ const storedIndex=state.personal.categoryId?Number(String(state.personal.categoryId).replace(/^C/,''))-1:-1;
+ const categoryIndex=storedIndex>=0&&storedIndex<CATEGORIES.length?storedIndex:CATEGORIES.findIndex(c=>normalizeCategory(c)===normalizeCategory(state.personal.category));
+ const matrix=state.tables.differences?.csv?parseCSV(state.tables.differences.csv):[];
+ let totalDif=0,totalPluses=0,noRate=0,otherYears=0;
+ const blowerServices=entries.filter(s=>(s.pluses||[]).includes('sopladora'));
+ const blowerTotal=blowerServices.length?Math.round(2219*blowerServices.length/30):0;
+ const blowerBase=blowerServices.length?Math.floor(blowerTotal/blowerServices.length):0;
+ const blowerRemainder=blowerServices.length?blowerTotal%blowerServices.length:0;
+ const blowerAmounts=new Map(blowerServices.map((service,i)=>[service.id,blowerBase+(i<blowerRemainder?1:0)]));
+ for(const service of entries){
+  const serviceYear=new Date(`${service.date}T12:00:00`).getFullYear();
+  if(serviceYear===2026&&categoryIndex>=0&&service.serviceId){
+   const serviceNumber=Number(String(service.serviceId).replace(/^S/i,''));
+   const option=DIFFERENCE_SERVICES.find(([id])=>id===service.serviceId);
+   if(!option)noRate++;
+   else if(serviceNumber!==categoryIndex){
+    const cents=parseMatrixAmount(matrix[categoryIndex+1]?.[serviceNumber+1]);
+    if(cents!==null&&cents!==0)totalDif+=cents;
+    else if(cents===null)noRate++;
+   }
+  }else if(serviceYear!==2026&&service.serviceId)otherYears++;
+  for(const plus of service.pluses||[]){
+   const plusCents={decapante:163,descarga:128,vertido:2066,sopladora:blowerAmounts.get(service.id)||0}[plus]||0;
+   if(plusCents>0)totalPluses+=plusCents;
+  }
+ }
+ return {entries,totalDif,totalPluses,noRate,otherYears,categoryIndex};
+}
 function renderPayroll(){
  if(!$('payrollReport'))return;
  const monthValue=$('payrollMonth').value||payrollMonthDefault();
@@ -204,13 +234,16 @@ function renderPayroll(){
  const children=Math.max(0,Math.min(20,Number.parseInt($('payrollChildren').value||'0',10)||0));
  const schoolRate=year>=2027?2350:2000;
  const school=children*schoolRate;
- const fixed=[['Salario base',base],['Antigüedad',seniorityCents],['Ayuda escolar',school],['Plus penosidad',penoso],['Plus de actividad',provisional?adjusted(actividad):actividad],['Plus de transporte',transporte],['Complemento personal',provisional?adjusted(personal):personal],['Plus de nocturnidad',provisional?adjusted(nocturno):nocturno],['Plus de vertido',provisional?adjusted(vertido):vertido],['Prestación A',provisional?adjusted(prestA):prestA],['Prestación B',provisional?adjusted(prestB):prestB],['Plus T.P.P.',provisional?adjusted(tpp):tpp],['Póliza de vida',76],['Prima accidente convenio',79]];
- const lines=fixed.filter(([,c])=>c>0);
+ const serviceTotals=payrollServiceTotals(period);
+ const fixed=[['Salario base',base],['Antigüedad',seniorityCents],['Ayuda escolar',school],['Plus penosidad',penoso],['Pluses',serviceTotals.totalPluses],['Plus de actividad',provisional?adjusted(actividad):actividad],['Diferencia de servicio',serviceTotals.totalDif],['Plus de transporte',transporte],['Complemento personal',provisional?adjusted(personal):personal],['Plus de nocturnidad',provisional?adjusted(nocturno):nocturno],['Plus de vertido',provisional?adjusted(vertido):vertido],['Prestación A',provisional?adjusted(prestA):prestA],['Prestación B',provisional?adjusted(prestB):prestB],['Plus T.P.P.',provisional?adjusted(tpp):tpp],['Póliza de vida',76],['Prima accidente convenio',79]];
+ const lines=fixed.filter(([,c])=>c!==0);
  const total=lines.reduce((sum,[,c])=>sum+c,0);
  const money=c=>formatEuro(c/100);
  const warnings=[];
  if(provisional)warnings.push('2027: cálculo provisional con tablas 2026, subida del 4,5% y traslado del 20% del transporte al salario base. Debe sustituirse por las tablas oficiales cuando estén publicadas.');
- warnings.push('Los conceptos Pluses y Diferencia de servicio se incorporarán en el siguiente paso, comprobando sus importes con la tabla de Diferencias y los servicios guardados.');
+ if(serviceTotals.categoryIndex<0)warnings.push('Selecciona tu categoría habitual en Ajustes para calcular la Diferencia de servicio. Los Pluses registrados sí se incluyen.');
+ if(serviceTotals.noRate)warnings.push(serviceTotals.noRate+' servicio(s) de 2026 no tienen importe disponible en la tabla de Diferencias.');
+ if(serviceTotals.otherYears)warnings.push(serviceTotals.otherYears+' servicio(s) de otros años no se incluyen en Diferencia de servicio porque la tabla disponible es la de 2026.');
  $('payrollReport').innerHTML='<div class="payroll-summary"><div><span>Categoría</span><strong>'+esc(state.personal.category)+'</strong></div><div><span>Antigüedad</span><strong>'+(seniority?seniority.percent+'%':'No indicada')+'</strong></div><div><span>Servicios del periodo</span><strong>'+state.services.filter(s=>s.date>=period.start&&s.date<=period.end).length+'</strong></div></div><h3 class="report-heading">CONCEPTOS MENSUALES</h3><div class="payroll-lines">'+lines.map(([name,c])=>'<div class="payroll-line"><span>'+name+'</span><strong>'+money(c)+'</strong></div>').join('')+'<div class="payroll-line payroll-total"><span>Total bruto parcial</span><strong>'+money(total)+'</strong></div></div>'+warnings.map(w=>'<p class="report-warning">'+esc(w)+'</p>').join('')+'<p class="muted">Simulación bruta. No incluye Seguridad Social ni IRPF, pagas extraordinarias, atrasos ni ayudas del Fondo Social.</p>';
 }
 
