@@ -149,9 +149,11 @@ function resetPayrollClose(){state.payrollClose=null;localStorage.removeItem(KEY
 
 
 function salaryCategoryRow(){
- const category=normalizeCategory(state.personal.category);
+ const storedIndex=state.personal.categoryId?Number(String(state.personal.categoryId).replace(/^C/,''))-1:-1;
+ const categoryName=state.personal.category||(storedIndex>=0?CATEGORIES[storedIndex]:'');
+ const category=normalizeCategory(categoryName);
  const salaryName=SALARY_CATEGORY_EQUIVALENCES[category];
- if(!salaryName)return {status:'pending',category};
+ if(!salaryName)return {status:'pending',category:categoryName};
  const rows=state.tables.salary?.csv?parseCSV(state.tables.salary.csv):[];
  if(!rows.length)return {status:'missing',category};
  const row=rows.slice(1).find(r=>normalizeCategory(r[0])===normalizeCategory(salaryName));
@@ -268,5 +270,5 @@ function switchTab(name){document.querySelectorAll('.tab').forEach(b=>b.classLis
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));$('addService').onclick=()=>openService();$('prevMonth').onclick=()=>{state.month=new Date(state.month.getFullYear(),state.month.getMonth()-1,1);renderCalendar();renderServices()};$('nextMonth').onclick=()=>{state.month=new Date(state.month.getFullYear(),state.month.getMonth()+1,1);renderCalendar();renderServices()};$('todayBtn').onclick=()=>{state.selected=localISO(new Date());state.month=new Date(new Date().getFullYear(),new Date().getMonth(),1);render()};
 window.addEventListener('firebase-tables-updated', e=>{const remote=e.detail?.tables;if(!remote)return;for(const key of ['salary','differences']){if(remote[key])state.tables[key]=remote[key]}localStorage.setItem(KEYS.tables,JSON.stringify(state.tables));render();toast('Tablas oficiales sincronizadas desde Firebase')});
 window.addEventListener('firebase-tables-error', e=>{const message=e.detail?.message||'Error de conexión';$('tableStatus').textContent=`No se han podido leer las tablas de Firestore: ${message}. Se mantienen las tablas locales disponibles.`});
-async function init(){load();$('periodMonth').value=payrollMonthDefault();if(state.payrollClose)$('payrollCloseDate').value=formatDMY(state.payrollClose);try{if(!state.tables.salary){const r=await fetch('assets/Tablas 2026.csv');if(r.ok)state.tables.salary={name:'Tablas 2026.csv',csv:await r.text(),rows:parseCSV(await (await fetch('assets/Tablas 2026.csv')).text()).length-1,official:true}}if(!state.tables.differences){const r=await fetch('assets/Diferencias.csv');if(r.ok)state.tables.differences={name:'Diferencias.csv',csv:await r.text(),rows:parseCSV(await (await fetch('assets/Diferencias.csv')).text()).length-1,official:true}}}catch(e){console.warn('Las tablas iniciales se cargarán cuando haya conexión',e)}render();if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('./sw.js')}catch(e){console.warn('Service worker no disponible',e)}}updateNetwork()}
+async function init(){load();$('periodMonth').value=payrollMonthDefault();$('payrollMonth').value=payrollMonthDefault();if(state.payrollClose)$('payrollCloseDate').value=formatDMY(state.payrollClose);try{if(!state.tables.salary){const r=await fetch('assets/Tablas 2026.csv');if(r.ok)state.tables.salary={name:'Tablas 2026.csv',csv:await r.text(),rows:parseCSV(await (await fetch('assets/Tablas 2026.csv')).text()).length-1,official:true}}if(!state.tables.differences){const r=await fetch('assets/Diferencias.csv');if(r.ok)state.tables.differences={name:'Diferencias.csv',csv:await r.text(),rows:parseCSV(await (await fetch('assets/Diferencias.csv')).text()).length-1,official:true}}}catch(e){console.warn('Las tablas iniciales se cargarán cuando haya conexión',e)}render();if('serviceWorker'in navigator){try{await navigator.serviceWorker.register('./sw.js')}catch(e){console.warn('Service worker no disponible',e)}}updateNetwork()}
 function updateNetwork(){$('networkState').textContent=navigator.onLine?'● En línea':'● Sin conexión';$('networkState').style.color=navigator.onLine?'#cce9d9':'#ffd7a1'}window.addEventListener('online',updateNetwork);window.addEventListener('offline',updateNetwork);init();
