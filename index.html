@@ -30,6 +30,7 @@
   <button class="tab active" data-tab="agenda">▦ <span>Agenda</span></button>
   <button class="tab" data-tab="diferencia">◷ <span>Diferencia</span></button>
   <button class="tab" data-tab="documentos">▤ <span>Documentos</span></button>
+  <button class="tab" data-tab="nomina">▣ <span>Nómina</span></button>
   <button class="tab" data-tab="ajustes">⚙ <span>Ajustes</span></button>
 </nav>
 <main>
@@ -49,6 +50,19 @@
 <section id="documentos" class="panel">
   <p class="eyebrow">ARCHIVOS DE CONSULTA</p><h2>Documentos</h2><div id="documentsList" class="doc-list"></div>
   <p class="muted footnote">Los documentos incluidos son copias de los PDF que venían en el proyecto Android.</p>
+</section>
+<section id="nomina" class="panel">
+  <p class="eyebrow">SIMULACIÓN DE NÓMINA</p><h2>Nómina</h2>
+  <div class="card period-card">
+    <div class="field"><label for="payrollMonth">Mes de nómina</label><input id="payrollMonth" type="month"></div>
+    <p class="muted" id="payrollPeriodRange">Periodo de servicios: del día 15 al 14.</p>
+    <div class="field"><label for="payrollChildren">Número de hijos con derecho a ayuda escolar</label><input id="payrollChildren" type="number" inputmode="numeric" min="0" max="20" step="1" value="0"></div>
+    <p class="muted">La cantidad de hijos se guarda únicamente en este dispositivo.</p>
+  </div>
+  <div id="payrollReport" aria-live="polite">
+    <p class="muted">La simulación aparecerá aquí cuando estén verificadas las equivalencias de tu categoría en las tablas salariales.</p>
+  </div>
+  <p class="report-warning">Los importes no se calcularán si la categoría habitual no tiene una equivalencia segura en la tabla salarial. En ese caso aparecerá el aviso «Categoría pendiente de equivalencia».</p>
 </section>
 <section id="ajustes" class="panel">
   <p class="eyebrow">DATOS DE ESTE DISPOSITIVO</p><h2>Ajustes</h2>
