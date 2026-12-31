@@ -43,3 +43,18 @@
 /* Acceso Firebase */
 .auth-gate{position:fixed;inset:0;z-index:1000;background:#f3f6f8;display:grid;place-items:center;padding:18px;overflow:auto}.auth-card{width:min(100%,520px);background:#fff;border:1px solid #dce4e9;border-radius:18px;padding:22px;box-shadow:0 12px 36px #183b5618}.auth-card h2{margin:0 0 8px}.auth-card .field{margin:14px 0}.auth-card input{width:100%;box-sizing:border-box}.auth-tabs{display:flex;gap:8px;margin:16px 0}.auth-tabs button{flex:1}.auth-status{padding:10px;border-radius:9px;background:#eef4f7;margin-top:12px;white-space:pre-wrap}.auth-admin-tools{margin-top:16px;padding-top:14px;border-top:1px solid #dce4e9}.auth-admin-tools[hidden]{display:none!important}body.auth-locked>header,body.auth-locked>nav,body.auth-locked>main{display:none!important}
 .auth-gate[hidden]{display:none!important}
+
+/* Nómina PWA */
+#nomina .period-card{margin-bottom:18px}
+#nomina .period-card .field{margin-bottom:12px}
+#nomina .period-card input{width:100%;max-width:320px}
+#payrollReport .payroll-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+#payrollReport .payroll-summary>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+#payrollReport .payroll-summary span{display:block;color:var(--muted);font-size:12px}
+#payrollReport .payroll-summary strong{display:block;margin-top:4px}
+#payrollReport .payroll-lines{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#payrollReport .payroll-line{display:flex;justify-content:space-between;gap:14px;padding:11px 14px;border-bottom:1px solid var(--line)}
+#payrollReport .payroll-line:last-child{border-bottom:0}
+#payrollReport .payroll-total{font-weight:800;background:var(--pale)}
+#nomina .report-warning{margin-top:14px}
+@media(max-width:520px){.tabs{justify-content:space-around}.tab{padding:12px 8px;gap:5px;font-size:13px}.tab span{white-space:nowrap}}
